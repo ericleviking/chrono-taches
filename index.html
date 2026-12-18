@@ -265,9 +265,9 @@ function renderSummary() {
   list.forEach(e => { const d = dur(e, now); per[e.clientId] = (per[e.clientId] || 0) + d; total += d; });
   const name = id => client(id) ? client(id).name : '(client supprimé)';
   const lines = [week ? `Semaine du ${longDate(from)} au ${longDate(addDays(from, 6))}` : longDate(from), ''];
-  Object.keys(per).sort((x, y) => name(x).localeCompare(name(y), 'fr')).forEach(id => lines.push(`${name(id)} : ${hm(per[id])} (${dec(per[id])} h)`));
+  Object.keys(per).sort((x, y) => name(x).localeCompare(name(y), 'fr')).forEach(id => lines.push(`${name(id)} : ${hm(per[id])} (${dec(per[id])})`));
   if (!list.length) lines.push('Aucun temps enregistré.');
-  lines.push('', `Total : ${hm(total)} (${dec(total)} h)`);
+  lines.push('', `Total : ${hm(total)} (${dec(total)})`);
   if (week) {
     lines.push('', 'Détail par jour :');
     for (let i = 0; i < 7; i++) {
