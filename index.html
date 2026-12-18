@@ -261,7 +261,7 @@ function renderJournal() {
   box.querySelectorAll('tr[data-id]').forEach(tr => {
     const e = S.entries.find(x => x.id === tr.dataset.id);
     const bad = el => { el.classList.add('bad'); setTimeout(renderJournal, 900); };
-    tr.querySelector('.f-client').onchange = ev => { e.clientId = ev.target.value; save(); renderAll(); };
+    tr.querySelector('.f-client').onchange = ev => { e.clientId = ev.target.value; if (e.end == null) selected = e.clientId; save(); renderAll(); };  // période en cours : l'affichage suit le nouveau client
     tr.querySelector('.f-note').onchange = ev => { e.note = ev.target.value; save(); };
     tr.querySelector('.f-start').onchange = ev => {
       if (!ev.target.value) return renderJournal();
