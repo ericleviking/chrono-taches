@@ -157,12 +157,12 @@ function renderHero() {
   if (r) {
     const c = client(r.clientId);
     hero.style.background = c ? c.color : '#555';
-    $('heroWho').textContent = c ? c.name : '(client supprimé)';
+    $('heroWho').textContent = (c ? c.name : '(client supprimé)') + ' — total aujourd\'hui';
     $('heroBtn').textContent = '⏸ Pause';
   } else {
     hero.style.background = '#8a90a0';
     const c = S.lastClient && client(S.lastClient);
-    $('heroWho').textContent = c ? `En pause — dernier : ${c.name}` : 'Aucun chrono';
+    $('heroWho').textContent = c ? `En pause — ${c.name} — total aujourd'hui` : 'Aucun chrono';
     $('heroBtn').textContent = c && !c.archived ? '▶ Reprendre' : 'Choisis un client ci-dessous';
   }
   tick();
@@ -250,7 +250,7 @@ function renderJournal() {
       if (v <= e.start) return bad(ev.target);
       e.end = v; save(); renderAll();
     };
-    tr.querySelector('.f-del').onclick = () => { if (confirm('Supprimer cette période ?')) { S.entries = S.entries.filter(x => x !== e); save(); renderAll(); } };
+    tr.querySelector('.f-del').onclick = () => { S.entries = S.entries.filter(x => x !== e); save(); renderAll(); };
   });
 }
 
@@ -279,10 +279,10 @@ function renderSummary() {
 
 // ---------- tick : mises à jour en direct ----------
 function tick() {
-  const r = running(), now = Date.now();
-  $('timer').textContent = r ? clock(now - r.start) : '00:00:00';
-  document.title = r ? `${clock(now - r.start)} · ${client(r.clientId)?.name || ''}` : 'Chrono des tâches';
-  const t = todayTotals();
+  const r = running(), now = Date.now(), t = todayTotals();
+  const cid = r ? r.clientId : S.lastClient;
+  $('timer').textContent = clock(cid ? (t[cid] || 0) : 0);
+  document.title = r ? `${$('timer').textContent} · ${client(r.clientId)?.name || ''}` : 'Chrono des tâches';
   document.querySelectorAll('.ctotal').forEach(el => el.textContent = hm(t[el.dataset.id] || 0));
   document.querySelectorAll('.jdur').forEach(el => { const e = S.entries.find(x => x.id === el.dataset.eid); if (e) el.textContent = hm(dur(e, now)); });
 }
@@ -290,9 +290,9 @@ function renderAll() { renderHero(); renderClients(); renderJournal(); renderSum
 
 // ---------- absence / reprise ----------
 let asking = false;
-function checkGap() {
+function checkGap(min = GAP) {
   const r = running(), now = Date.now();
-  if (r && !asking && now - S.lastSeen > GAP) {
+  if (r && !asking && now - S.lastSeen > min) {
     asking = true;
     const c = client(r.clientId), seen = Math.max(S.lastSeen, r.start);
     $('dlgText').innerHTML = `Le chrono <b>${esc(c ? c.name : '')}</b> était en cours quand la page a été quittée à <b>${hhmm(seen)}</b> (il y a ${Math.round((now - seen)/60000)} min).`;
@@ -337,7 +337,7 @@ setInterval(tick, 1000);
 setInterval(heartbeat, 5000);
 setInterval(() => { if (document.activeElement !== $('summary')) renderSummary(); }, 60000);
 renderAll();
-checkGap();
+checkGap(15000); // à l'ouverture de la page : on demande dès 15 s d'absence
 })();
 </script>
 </body>
