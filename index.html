@@ -229,7 +229,7 @@ function renderJournal() {
       <td><input type="time" class="f-start" value="${hhmm(e.start)}"></td>
       <td>${e.end == null ? '<span class="muted">en cours</span>' : `<input type="time" class="f-end" value="${hhmm(e.end)}">`}</td>
       <td><span class="jdur" data-eid="${e.id}">${hm(dur(e, Date.now()))}</span></td>
-      <td><span class="jdec" data-eid="${e.id}">${dec(dur(e, Date.now()))} h</span></td>
+      <td><span class="jdec" data-eid="${e.id}">${dec(dur(e, Date.now()))}</span></td>
       <td><input type="text" class="f-note" value="${esc(e.note)}" placeholder="…"></td>
       <td><button class="f-del" title="Supprimer">🗑</button></td></tr>`).join('')}</tbody></table>`;
   box.querySelectorAll('tr[data-id]').forEach(tr => {
@@ -286,7 +286,7 @@ function tick() {
   document.title = r ? `${$('timer').textContent} · ${client(r.clientId)?.name || ''}` : 'Chrono des tâches';
   document.querySelectorAll('.ctotal').forEach(el => el.textContent = hm(t[el.dataset.id] || 0));
   document.querySelectorAll('.jdur').forEach(el => { const e = S.entries.find(x => x.id === el.dataset.eid); if (e) el.textContent = hm(dur(e, now)); });
-  document.querySelectorAll('.jdec').forEach(el => { const e = S.entries.find(x => x.id === el.dataset.eid); if (e) el.textContent = dec(dur(e, now)) + ' h'; });
+  document.querySelectorAll('.jdec').forEach(el => { const e = S.entries.find(x => x.id === el.dataset.eid); if (e) el.textContent = dec(dur(e, now)); });
 }
 function renderAll() { renderHero(); renderClients(); renderJournal(); renderSummary(); tick(); }
 
