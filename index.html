@@ -30,8 +30,10 @@ input,select,textarea{background:var(--bg);border:1px solid var(--line);border-r
 .cl.active{animation:pulse 2s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.cl.active{animation:none}}
 #journal tr.mine td{background:color-mix(in srgb,var(--c) 14%,transparent)}
-#timerRow{display:flex;justify-content:center;align-items:flex-end;gap:32px;flex-wrap:wrap}
+#timerRow{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:24px}
+#timerRow::before{content:''}
 #totalBox{text-align:left;padding-bottom:.6em}
+@media (max-width:760px){#timerRow{display:block}#totalBox{text-align:center;padding:0 0 8px}}
 #totalBox .lbl{font-size:14px;opacity:.85}
 #total{font-size:clamp(22px,4vw,36px);font-weight:600;font-variant-numeric:tabular-nums}
 #hero .sub{font-size:16px;opacity:.9;margin-bottom:8px}
