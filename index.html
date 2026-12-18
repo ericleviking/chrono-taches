@@ -17,7 +17,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px}
 button:hover{border-color:var(--accent)}
 input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
-#hero{text-align:center;color:#fff;background:#8a90a0;border:none}
+#hero{text-align:center;color:#fff;transition:background .25s;background:#8a90a0;border:none}
 #hero .who{font-size:22px;opacity:.95}
 #timer{font-size:clamp(48px,11vw,96px);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.02em}
 #hero button{font-size:20px;padding:12px 32px;border:none;background:rgba(255,255,255,.95);color:#222;margin-top:6px}
@@ -37,6 +37,7 @@ th{font-size:13px;color:var(--muted);text-align:left;padding:4px}
 td{padding:4px;border-top:1px solid var(--line)}
 td input[type=text]{width:100%}
 .bad{outline:2px solid var(--danger)}
+#journal td:first-child{border-left:8px solid var(--c)}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 textarea{width:100%;min-height:150px;font-family:ui-monospace,Consolas,monospace;font-size:14px}
 dialog{border:none;border-radius:16px;padding:22px;max-width:440px;background:var(--card);color:var(--text)}
@@ -224,7 +225,7 @@ function renderJournal() {
   if (!list.length) { box.innerHTML = '<p class="muted">Aucune période ce jour-là.</p>'; return; }
   const opts = id => S.clients.filter(c => !c.archived || c.id === id).map(c => `<option value="${c.id}" ${c.id===id?'selected':''}>${esc(c.name)}${c.archived?' (retiré)':''}</option>`).join('');
   box.innerHTML = `<table><thead><tr><th>Client</th><th>Début</th><th>Fin</th><th>Durée</th><th>Décimal</th><th>Note</th><th></th></tr></thead><tbody>${
-    list.map(e => `<tr data-id="${e.id}">
+    list.map(e => `<tr data-id="${e.id}" style="--c:${client(e.clientId) ? client(e.clientId).color : '#999'}">
       <td><select class="f-client">${opts(e.clientId)}</select></td>
       <td><input type="time" class="f-start" value="${hhmm(e.start)}"></td>
       <td>${e.end == null ? '<span class="muted">en cours</span>' : `<input type="time" class="f-end" value="${hhmm(e.end)}">`}</td>
