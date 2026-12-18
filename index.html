@@ -26,6 +26,9 @@ input,select,textarea{background:var(--bg);border:1px solid var(--line);border-r
 .cl{position:relative;text-align:left;padding:16px;border-radius:14px;border:2px solid var(--line);background:var(--card);border-left:8px solid var(--c)}
 .cl.active{background:var(--c);color:#fff;border-color:var(--c)}
 .cl.selected{outline:3px solid var(--c);outline-offset:2px}
+@keyframes pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 transparent;opacity:1}50%{transform:scale(1.035);box-shadow:0 0 16px 2px var(--c);opacity:.88}}
+.cl.active{animation:pulse 2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.cl.active{animation:none}}
 #journal tr.mine td{background:color-mix(in srgb,var(--c) 14%,transparent)}
 #hero .sub{font-size:16px;opacity:.9;margin-bottom:8px}
 #runBar{display:none;margin-bottom:10px;padding:4px 14px;border-radius:99px;background:rgba(0,0,0,.28);cursor:pointer;font-size:14px}
