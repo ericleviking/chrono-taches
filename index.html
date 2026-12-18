@@ -25,6 +25,10 @@ input,select,textarea{background:var(--bg);border:1px solid var(--line);border-r
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
 .cl{position:relative;text-align:left;padding:16px;border-radius:14px;border:2px solid var(--line);background:var(--card);border-left:8px solid var(--c)}
 .cl.active{background:var(--c);color:#fff;border-color:var(--c)}
+.cl.selected{outline:3px solid var(--c);outline-offset:2px}
+#journal tr.mine td{background:color-mix(in srgb,var(--c) 14%,transparent)}
+#hero .sub{font-size:16px;opacity:.9;margin-bottom:8px}
+#runBar{display:none;margin-bottom:10px;padding:4px 14px;border-radius:99px;background:rgba(0,0,0,.28);cursor:pointer;font-size:14px}
 .cl .nm{font-size:18px;font-weight:600}
 .cl .tt{font-size:14px;opacity:.8;margin-top:4px}
 .cl .st{font-size:12px;margin-top:2px;opacity:.9}
@@ -50,8 +54,10 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 <h1>⏱ Chrono des tâches</h1>
 
 <section id="hero">
-  <div class="who" id="heroWho">Aucun chrono</div>
+  <div id="runBar" title="Cliquer pour revenir à ce client"></div>
+  <div class="who" id="heroWho">Aucun client sélectionné</div>
   <div id="timer">00:00:00</div>
+  <div class="sub" id="heroSub"></div>
   <button id="heroBtn">Choisis un client ci-dessous</button>
   <div class="hint">Barre d'espace : pause / reprise</div>
 </section>
@@ -134,6 +140,8 @@ const running = () => S.entries.find(e => e.end == null);
 const dur = (e, now) => (e.end ?? now) - e.start;
 const inRange = (e, a, b) => e.start >= a && e.start < b;
 let viewDate = ymd(Date.now());
+let selected = (running() && running().clientId) || S.lastClient;  // client affiché (consulté), pas forcément en cours
+const sel = () => { const c = selected && client(selected); return c && !c.archived ? c : null; };
 
 function stopRunning(at) {
   const r = running();
@@ -144,28 +152,25 @@ function startClient(id) {
   const now = Date.now();
   stopRunning(now);
   S.entries.push({ id: uid(), clientId: id, start: now, end: null, note: '' });
-  S.lastClient = id; S.lastSeen = now; save(); renderAll();
+  S.lastClient = id; selected = id; S.lastSeen = now; save(); renderAll();
 }
 function pause() { stopRunning(Date.now()); S.lastSeen = Date.now(); save(); renderAll(); }
-function toggle() {
-  if (running()) pause();
-  else if (S.lastClient && client(S.lastClient) && !client(S.lastClient).archived) startClient(S.lastClient);
+function toggle() {  // bouton principal et barre d'espace
+  const r = running(), c = sel();
+  if (r && (!c || r.clientId === c.id)) pause();   // le client affiché tourne : pause
+  else if (c) startClient(c.id);                   // sinon : démarre le client affiché (l'autre est mis en pause)
 }
 
 // ---------- rendu : héros ----------
 function renderHero() {
-  const r = running(), hero = $('hero');
-  if (r) {
-    const c = client(r.clientId);
-    hero.style.background = c ? c.color : '#555';
-    $('heroWho').textContent = (c ? c.name : '(client supprimé)') + ' — total aujourd\'hui';
-    $('heroBtn').textContent = '⏸ Pause';
-  } else {
-    hero.style.background = '#8a90a0';
-    const c = S.lastClient && client(S.lastClient);
-    $('heroWho').textContent = c ? `En pause — ${c.name} — total aujourd'hui` : 'Aucun chrono';
-    $('heroBtn').textContent = c && !c.archived ? '▶ Reprendre' : 'Choisis un client ci-dessous';
-  }
+  const r = running(), c = sel(), hero = $('hero'), btn = $('heroBtn');
+  const isRun = !!(r && c && r.clientId === c.id);
+  hero.style.background = isRun ? c.color : '#8a90a0';
+  $('heroWho').textContent = c ? `${c.name} — total aujourd'hui` : 'Aucun client sélectionné';
+  if (r && (!c || isRun)) btn.textContent = '⏸ Pause';
+  else if (c) btn.textContent = r ? `▶ Démarrer ${c.name} (met ${client(r.clientId) ? client(r.clientId).name : 'l\'autre'} en pause)` : `▶ Démarrer ${c.name}`;
+  else btn.textContent = 'Choisis un client ci-dessous';
+  btn.disabled = !c && !r;
   tick();
 }
 
@@ -197,9 +202,9 @@ function renderClients() {
     } else {
       const b = document.createElement('button');
       const active = r && r.clientId === c.id;
-      b.className = 'cl' + (active ? ' active' : ''); b.style.setProperty('--c', c.color);
-      b.innerHTML = `<div class="nm">${esc(c.name)}</div><div class="tt">Aujourd'hui : <span class="ctotal" data-id="${c.id}">0 h 00</span></div><div class="st">${active ? '● en cours — clic pour pause' : 'Clic pour démarrer'}</div>`;
-      b.onclick = () => active ? pause() : startClient(c.id);
+      b.className = 'cl' + (active ? ' active' : '') + (c.id === selected ? ' selected' : ''); b.style.setProperty('--c', c.color);
+      b.innerHTML = `<div class="nm">${esc(c.name)}</div><div class="tt">Aujourd'hui : <span class="ctotal" data-id="${c.id}">0 h 00</span></div><div class="st">${active ? '● en cours' : (c.id === selected ? 'sélectionné' : 'Clic pour sélectionner')}</div>`;
+      b.onclick = () => { selected = c.id; renderAll(); };
       g.appendChild(b);
     }
   });
@@ -225,7 +230,7 @@ function renderJournal() {
   if (!list.length) { box.innerHTML = '<p class="muted">Aucune période ce jour-là.</p>'; return; }
   const opts = id => S.clients.filter(c => !c.archived || c.id === id).map(c => `<option value="${c.id}" ${c.id===id?'selected':''}>${esc(c.name)}${c.archived?' (retiré)':''}</option>`).join('');
   box.innerHTML = `<table><thead><tr><th>Client</th><th>Début</th><th>Fin</th><th>Durée</th><th>Décimal</th><th>Note</th><th></th></tr></thead><tbody>${
-    list.map(e => `<tr data-id="${e.id}" style="--c:${client(e.clientId) ? client(e.clientId).color : '#999'}">
+    list.map(e => `<tr data-id="${e.id}" class="${e.clientId === selected ? 'mine' : ''}" style="--c:${client(e.clientId) ? client(e.clientId).color : '#999'}">
       <td><select class="f-client">${opts(e.clientId)}</select></td>
       <td><input type="time" class="f-start" value="${hhmm(e.start)}"></td>
       <td>${e.end == null ? '<span class="muted">en cours</span>' : `<input type="time" class="f-end" value="${hhmm(e.end)}">`}</td>
@@ -281,10 +286,17 @@ function renderSummary() {
 
 // ---------- tick : mises à jour en direct ----------
 function tick() {
-  const r = running(), now = Date.now(), t = todayTotals();
-  const cid = r ? r.clientId : S.lastClient;
-  $('timer').textContent = clock(cid ? (t[cid] || 0) : 0);
-  document.title = r ? `${$('timer').textContent} · ${client(r.clientId)?.name || ''}` : 'Chrono des tâches';
+  const r = running(), now = Date.now(), t = todayTotals(), c = sel();
+  const isRun = !!(r && c && r.clientId === c.id);
+  $('timer').textContent = clock(c ? (t[c.id] || 0) : 0);                       // gros chiffre : total du jour du client affiché
+  $('heroSub').textContent = isRun ? `Période en cours : ${clock(now - r.start)}` : (c ? 'En pause' : '');
+  const bar = $('runBar');
+  if (r && !isRun) {                                                              // un autre client tourne : on le rappelle en haut
+    const rc = client(r.clientId);
+    bar.style.display = 'inline-block';
+    bar.innerHTML = `<span class="dot" style="background:${rc ? rc.color : '#999'}"></span>${esc(rc ? rc.name : '')} en cours — ${clock(t[r.clientId] || 0)}`;
+  } else bar.style.display = 'none';
+  document.title = r ? `${clock(t[r.clientId] || 0)} · ${client(r.clientId)?.name || ''}` : 'Chrono des tâches';
   document.querySelectorAll('.ctotal').forEach(el => el.textContent = hm(t[el.dataset.id] || 0));
   document.querySelectorAll('.jdur').forEach(el => { const e = S.entries.find(x => x.id === el.dataset.eid); if (e) el.textContent = hm(dur(e, now)); });
   document.querySelectorAll('.jdec').forEach(el => { const e = S.entries.find(x => x.id === el.dataset.eid); if (e) el.textContent = dec(dur(e, now)); });
@@ -309,6 +321,7 @@ function heartbeat() { checkGap(); if (!asking) { S.lastSeen = Date.now(); save(
 
 // ---------- événements ----------
 $('heroBtn').onclick = toggle;
+$('runBar').onclick = () => { const r = running(); if (r) { selected = r.clientId; renderAll(); } };
 $('manage').onclick = () => { managing = !managing; renderClients(); };
 $('prev').onclick = () => { viewDate = addDays(viewDate, -1); renderAll(); };
 $('next').onclick = () => { viewDate = addDays(viewDate, 1); renderAll(); };
