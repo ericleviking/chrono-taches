@@ -358,7 +358,18 @@ document.addEventListener('keydown', e => {
 });
 window.addEventListener('pagehide', () => { S.lastSeen = Date.now(); save(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) heartbeat(); });
-window.addEventListener('storage', ev => { if (ev.key === KEY && ev.newValue) { try { S = JSON.parse(ev.newValue); renderAll(); } catch (x) {} } });
+// Une autre fenêtre de la même page a enregistré : on reprend ses données sans écraser une saisie en cours
+window.addEventListener('storage', ev => {
+  if (ev.key !== KEY || !ev.newValue) return;
+  const a = document.activeElement;
+  if (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) return;   // on est en train de saisir : on n'y touche pas
+  try {
+    const n = JSON.parse(ev.newValue);
+    const changed = JSON.stringify([n.clients, n.entries, n.lastClient]) !== JSON.stringify([S.clients, S.entries, S.lastClient]);
+    S = n;
+    if (changed) renderAll();   // simple battement de coeur (lastSeen seulement) : pas de réaffichage
+  } catch (x) {}
+});
 
 setInterval(tick, 1000);
 setInterval(heartbeat, 5000);
