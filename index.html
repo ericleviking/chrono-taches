@@ -30,6 +30,10 @@ input,select,textarea{background:var(--bg);border:1px solid var(--line);border-r
 .cl.active{animation:pulse 2s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.cl.active{animation:none}}
 #journal tr.mine td{background:color-mix(in srgb,var(--c) 14%,transparent)}
+#timerRow{display:flex;justify-content:center;align-items:flex-end;gap:32px;flex-wrap:wrap}
+#totalBox{text-align:left;padding-bottom:.6em}
+#totalBox .lbl{font-size:14px;opacity:.85}
+#total{font-size:clamp(22px,4vw,36px);font-weight:600;font-variant-numeric:tabular-nums}
 #hero .sub{font-size:16px;opacity:.9;margin-bottom:8px}
 #runBar{display:none;margin-bottom:10px;padding:4px 14px;border-radius:99px;background:rgba(0,0,0,.28);cursor:pointer;font-size:14px}
 .cl .nm{font-size:18px;font-weight:600}
@@ -59,7 +63,10 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 <section id="hero">
   <div id="runBar" title="Cliquer pour revenir à ce client"></div>
   <div class="who" id="heroWho">Aucun client sélectionné</div>
-  <div id="timer">00:00:00</div>
+  <div id="timerRow">
+    <div id="timer">00:00:00</div>
+    <div id="totalBox"><div class="lbl">Total aujourd'hui</div><div id="total">00:00:00</div></div>
+  </div>
   <div class="sub" id="heroSub"></div>
   <button id="heroBtn">Choisis un client ci-dessous</button>
   <div class="hint">Barre d'espace : pause / reprise</div>
@@ -169,7 +176,7 @@ function renderHero() {
   const r = running(), c = sel(), hero = $('hero'), btn = $('heroBtn');
   const isRun = !!(r && c && r.clientId === c.id);
   hero.style.background = isRun ? c.color : '#8a90a0';
-  $('heroWho').textContent = c ? `${c.name} — total aujourd'hui` : 'Aucun client sélectionné';
+  $('heroWho').textContent = c ? c.name : 'Aucun client sélectionné';
   if (r && (!c || isRun)) btn.textContent = '⏸ Pause';
   else if (c) btn.textContent = r ? `▶ Démarrer ${c.name} (met ${client(r.clientId) ? client(r.clientId).name : 'l\'autre'} en pause)` : `▶ Démarrer ${c.name}`;
   else btn.textContent = 'Choisis un client ci-dessous';
@@ -291,15 +298,16 @@ function renderSummary() {
 function tick() {
   const r = running(), now = Date.now(), t = todayTotals(), c = sel();
   const isRun = !!(r && c && r.clientId === c.id);
-  $('timer').textContent = clock(c ? (t[c.id] || 0) : 0);                       // gros chiffre : total du jour du client affiché
-  $('heroSub').textContent = isRun ? `Période en cours : ${clock(now - r.start)}` : (c ? 'En pause' : '');
+  $('timer').textContent = isRun ? clock(now - r.start) : '00:00:00';             // gros chiffre : période en cours
+  $('total').textContent = clock(c ? (t[c.id] || 0) : 0);                         // petit chiffre à droite : total du jour du client
+  $('heroSub').textContent = isRun ? 'Période en cours' : (c ? 'En pause' : '');
   const bar = $('runBar');
   if (r && !isRun) {                                                              // un autre client tourne : on le rappelle en haut
     const rc = client(r.clientId);
     bar.style.display = 'inline-block';
     bar.innerHTML = `<span class="dot" style="background:${rc ? rc.color : '#999'}"></span>${esc(rc ? rc.name : '')} en cours — ${clock(t[r.clientId] || 0)}`;
   } else bar.style.display = 'none';
-  document.title = r ? `${clock(t[r.clientId] || 0)} · ${client(r.clientId)?.name || ''}` : 'Chrono des tâches';
+  document.title = r ? `${clock(now - r.start)} · ${client(r.clientId)?.name || ''}` : 'Chrono des tâches';
   document.querySelectorAll('.ctotal').forEach(el => el.textContent = hm(t[el.dataset.id] || 0));
   document.querySelectorAll('.jdur').forEach(el => { const e = S.entries.find(x => x.id === el.dataset.eid); if (e) el.textContent = hm(dur(e, now)); });
   document.querySelectorAll('.jdec').forEach(el => { const e = S.entries.find(x => x.id === el.dataset.eid); if (e) el.textContent = dec(dur(e, now)); });
