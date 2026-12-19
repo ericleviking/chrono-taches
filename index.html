@@ -49,6 +49,12 @@ td{padding:4px;border-top:1px solid var(--line)}
 td input[type=text]{width:100%}
 .bad{outline:2px solid var(--danger)}
 #journal td:first-child{border-left:8px solid var(--c)}
+.srow{display:flex;align-items:center;gap:10px;padding:8px 0 8px 12px;border-top:1px solid var(--line);border-left:8px solid var(--c)}
+.srow .nm{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-color:transparent;background:transparent;font-weight:600}
+.srow .nm:hover{border-color:var(--accent)}
+.srow .hm{color:var(--muted);font-size:14px;min-width:70px;text-align:right}
+.srow .chip{font-variant-numeric:tabular-nums;font-weight:700;min-width:96px}
+.srow.total{border-left-color:var(--text);font-weight:700}
 .f-client{width:170px;max-width:170px;text-overflow:ellipsis}
 #aClient{max-width:200px}
 .cl .nm{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -102,13 +108,19 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 </section>
 
 <section>
-  <div class="row" style="margin-bottom:12px">
-    <h2 style="margin:0">Résumé</h2><span class="sp"></span>
-    <select id="scope"><option value="day">Jour affiché</option><option value="week">Semaine du jour affiché</option></select>
-    <button id="copy" class="primary">Copier le résumé</button>
+  <div class="row" style="margin-bottom:8px">
+    <h2 style="margin:0">Résumé du jour</h2><span class="sp"></span><span class="muted" id="sumDate"></span>
   </div>
-  <textarea id="summary"></textarea>
-  <div class="muted">Le texte est modifiable avant de le copier. Les données restent dans ce navigateur, sur cet ordinateur seulement.</div>
+  <div id="sumList"></div>
+  <details style="margin-top:14px">
+    <summary class="muted" style="cursor:pointer">Texte complet (jour ou semaine)</summary>
+    <div class="row" style="margin:10px 0">
+      <select id="scope"><option value="day">Jour affiché</option><option value="week">Semaine du jour affiché</option></select>
+      <button id="copy" class="primary">Copier le texte complet</button>
+    </div>
+    <textarea id="summary"></textarea>
+  </details>
+  <div class="muted" style="margin-top:10px">Un clic sur un nom ou sur un nombre le copie. Les données restent dans ce navigateur, sur cet ordinateur seulement.</div>
 </section>
 </main>
 
@@ -146,7 +158,7 @@ const mondayOf = s => { const [y,m,d] = s.split('-').map(Number); const dt = new
 const withTime = (ts, v) => { const [h,m] = v.split(':').map(Number); const d = new Date(ts); d.setHours(h, m, 0, 0); return d.getTime(); };
 const clock = ms => { const s = Math.max(0, Math.floor(ms/1000)); return `${p2(Math.floor(s/3600))}:${p2(Math.floor(s%3600/60))}:${p2(s%60)}`; };
 const hm = ms => { const t = Math.round(ms/60000); return `${Math.floor(t/60)} h ${p2(t%60)}`; };
-const dec = ms => (Math.round(ms/3600000*20)/20).toFixed(2).replace('.', ','); // arrondi au 0,05 h
+const dec = ms => (Math.round(ms/3600000*20)/20).toFixed(2); // arrondi au 0,05 h
 const cut = (s, n) => s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s;   // coupe un nom trop long
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const longDate = s => cap(new Date(dayStart(s)).toLocaleDateString('fr-CA', { weekday:'long', day:'numeric', month:'long', year:'numeric' }));
@@ -282,7 +294,30 @@ function renderJournal() {
 }
 
 // ---------- rendu : résumé ----------
+function copyText(txt, btn) {
+  const done = () => { const old = btn.innerHTML; btn.textContent = 'Copié ✓'; setTimeout(() => { if (btn.isConnected) btn.innerHTML = old; }, 1200); };
+  const fallback = () => { const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e) {} t.remove(); done(); };
+  if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done, fallback); else fallback();
+}
+function renderSumList() {   // une ligne par client pour le jour affiché, avec boutons de copie
+  const now = Date.now(), a = dayStart(viewDate), b = dayStart(addDays(viewDate, 1));
+  const per = {}; let total = 0;
+  S.entries.filter(e => inRange(e, a, b)).forEach(e => { const d = dur(e, now); per[e.clientId] = (per[e.clientId] || 0) + d; total += d; });
+  $('sumDate').textContent = longDate(viewDate);
+  const name = id => client(id) ? client(id).name : '(client supprimé)';
+  const ids = Object.keys(per).sort((x, y) => name(x).localeCompare(name(y), 'fr'));
+  const box = $('sumList');
+  if (!ids.length) { box.innerHTML = '<p class="muted">Aucun temps enregistré ce jour-là.</p>'; return; }
+  box.innerHTML = ids.map(id => `<div class="srow" style="--c:${client(id) ? client(id).color : '#999'}">
+      <button class="nm" data-copy="${esc(name(id))}" title="Copier le nom : ${esc(name(id))}">${esc(name(id))} 📋</button>
+      <span class="hm">${hm(per[id])}</span>
+      <button class="chip" data-copy="${dec(per[id])}" title="Copier ${dec(per[id])}">${dec(per[id])} 📋</button></div>`).join('')
+    + `<div class="srow total" style="--c:var(--text)"><span class="nm" style="padding:8px 14px">Total</span><span class="hm">${hm(total)}</span>
+      <button class="chip" data-copy="${dec(total)}" title="Copier ${dec(total)}">${dec(total)} 📋</button></div>`;
+}
+$('sumList').addEventListener('click', ev => { const btn = ev.target.closest('button[data-copy]'); if (btn) copyText(btn.dataset.copy, btn); });
 function renderSummary() {
+  renderSumList();
   const week = $('scope').value === 'week', now = Date.now();
   const from = week ? mondayOf(viewDate) : viewDate;
   const a = dayStart(from), b = dayStart(addDays(from, week ? 7 : 1));
@@ -359,11 +394,7 @@ $('aBtn').onclick = () => {
   S.entries.push({ id: uid(), clientId: id, start: st, end: en, note: $('aNote').value.trim() });
   $('aNote').value = ''; a.value = ''; b.value = ''; save(); renderAll();
 };
-$('copy').onclick = async () => {
-  const ta = $('summary'), btn = $('copy');
-  try { await navigator.clipboard.writeText(ta.value); } catch (e) { ta.select(); document.execCommand('copy'); }
-  btn.textContent = 'Copié ✓'; setTimeout(() => btn.textContent = 'Copier le résumé', 1500);
-};
+$('copy').onclick = () => copyText($('summary').value, $('copy'));
 document.addEventListener('keydown', e => {
   if (e.code === 'Space' && !/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName) && !$('dlg').open) { e.preventDefault(); toggle(); }
 });
