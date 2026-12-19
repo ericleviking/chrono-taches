@@ -228,6 +228,7 @@ function renderClients() {
         <div class="row"><select aria-label="Couleur">${COLORS.map(k => `<option value="${k}" ${k===c.color?'selected':''} style="background:${k};color:#fff">${k}</option>`).join('')}</select>
         <span class="sp"></span><button>Retirer</button></div>`;
       const [inp, sel, btn] = [d.querySelector('input'), d.querySelector('select'), d.querySelector('button')];
+      inp.oninput = () => { const v = inp.value.trim(); if (v) { c.name = v; save(); } };   // enregistré à chaque lettre : rien ne se perd, même sans sortir du champ
       inp.onchange = () => { c.name = inp.value.trim() || c.name; save(); renderAll(); };
       sel.onchange = () => { c.color = sel.value; save(); renderAll(); };
       btn.onclick = () => { if (confirm(`Retirer « ${c.name} » ? Son historique est conservé.`)) { if (r && r.clientId === c.id) pause(); c.archived = true; save(); renderAll(); } };
@@ -392,7 +393,7 @@ function heartbeat() { checkGap(); if (!asking) { S.lastSeen = Date.now(); save(
 // ---------- événements ----------
 $('heroBtn').onclick = toggle;
 $('runBar').onclick = () => { const r = running(); if (r) { selected = r.clientId; renderAll(); } };
-$('manage').onclick = () => { managing = !managing; renderClients(); };
+$('manage').onclick = () => { managing = !managing; renderAll(); };   // renderAll : le nouveau nom apparaît partout (journal, résumé…)
 $('prev').onclick = () => { viewDate = addDays(viewDate, -1); renderAll(); };
 $('next').onclick = () => { viewDate = addDays(viewDate, 1); renderAll(); };
 $('today').onclick = () => { viewDate = ymd(Date.now()); renderAll(); };
