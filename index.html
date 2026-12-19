@@ -48,6 +48,8 @@ th{font-size:13px;color:var(--muted);text-align:left;padding:4px}
 td{padding:4px;border-top:1px solid var(--line)}
 td input[type=text]{width:100%}
 .bad{outline:2px solid var(--danger)}
+th.sortable{cursor:pointer;user-select:none;white-space:nowrap}
+th.sortable:hover{color:var(--accent)}
 #journal td:first-child{border-left:8px solid var(--c)}
 .srow{display:flex;align-items:center;gap:10px;padding:8px 0 8px 12px;border-top:1px solid var(--line);border-left:8px solid var(--c)}
 .srow .nm{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-color:transparent;background:transparent;font-weight:600}
@@ -252,16 +254,22 @@ function renderClients() {
 }
 
 // ---------- rendu : journal ----------
+let sortKey = 'start', sortDir = -1;   // tri du journal : début, du plus récent au plus ancien
 function dayEntries() {
   const a = dayStart(viewDate), b = dayStart(addDays(viewDate, 1));
-  return S.entries.filter(e => inRange(e, a, b)).sort((x, y) => y.start - x.start);
+  const key = { client: e => (client(e.clientId) ? client(e.clientId).name : '').toLowerCase(), start: e => e.start, end: e => e.end ?? Infinity }[sortKey];
+  return S.entries.filter(e => inRange(e, a, b)).sort((x, y) => {
+    const u = key(x), v = key(y);
+    const c = typeof u === 'string' ? u.localeCompare(v, 'fr') : (u === v ? 0 : (u < v ? -1 : 1));
+    return c ? c * sortDir : y.start - x.start;   // à égalité : le plus récent d'abord
+  });
 }
 function renderJournal() {
   $('viewDate').value = viewDate;
   const list = dayEntries(), box = $('journal');
   if (!list.length) { box.innerHTML = '<p class="muted">Aucune période ce jour-là.</p>'; return; }
   const opts = id => S.clients.filter(c => !c.archived || c.id === id).map(c => `<option value="${c.id}" ${c.id===id?'selected':''}>${esc(c.name)}${c.archived?' (retiré)':''}</option>`).join('');
-  box.innerHTML = `<table><thead><tr><th>Client</th><th>Début</th><th>Fin</th><th>Durée</th><th>Décimal</th><th>Note</th><th></th></tr></thead><tbody>${
+  box.innerHTML = `<table><thead><tr>${['client','Client','start','Début','end','Fin'].reduce((h, v, i, arr) => i % 2 ? h : h + `<th class="sortable" data-sort="${v}" title="Trier par ${arr[i+1].toLowerCase()}">${arr[i+1]} ${sortKey === v ? (sortDir > 0 ? '▲' : '▼') : ''}</th>`, '')}<th>Durée</th><th>Décimal</th><th>Note</th><th></th></tr></thead><tbody>${
     list.map(e => `<tr data-id="${e.id}" class="${e.clientId === selected ? 'mine' : ''}" style="--c:${client(e.clientId) ? client(e.clientId).color : '#999'}">
       <td><select class="f-client">${opts(e.clientId)}</select></td>
       <td><input type="time" class="f-start" value="${hhmm(e.start)}"></td>
@@ -270,6 +278,11 @@ function renderJournal() {
       <td><span class="jdec" data-eid="${e.id}">${dec(dur(e, Date.now()))}</span></td>
       <td><input type="text" class="f-note" value="${esc(e.note)}" placeholder="…"></td>
       <td><button class="f-del" title="Supprimer">🗑</button></td></tr>`).join('')}</tbody></table>`;
+  box.querySelectorAll('th[data-sort]').forEach(th => th.onclick = () => {
+    const k = th.dataset.sort;
+    if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = k === 'client' ? 1 : -1; }
+    renderJournal();
+  });
   box.querySelectorAll('tr[data-id]').forEach(tr => {
     const e = S.entries.find(x => x.id === tr.dataset.id);
     const bad = el => { el.classList.add('bad'); setTimeout(renderJournal, 900); };
