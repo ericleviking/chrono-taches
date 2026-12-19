@@ -34,8 +34,8 @@ input,select,textarea{background:var(--bg);border:1px solid var(--line);border-r
 #totalBox{position:absolute;right:20px;bottom:14px;text-align:right}
 #totalBox .lbl{font-size:14px;opacity:.85}
 #total{font-size:clamp(22px,4vw,36px);font-weight:600;font-variant-numeric:tabular-nums}
-#hero .sub{font-size:16px;opacity:.9;margin-bottom:8px}
-#runBar{display:none;margin-bottom:10px;padding:4px 14px;border-radius:99px;background:rgba(0,0,0,.28);cursor:pointer;font-size:14px}
+#hero .sub{min-height:24px;font-size:16px;opacity:.9;margin-bottom:8px}
+#runBar{display:inline-block;visibility:hidden;min-height:28px;margin-bottom:10px;padding:4px 14px;border-radius:99px;background:rgba(0,0,0,.28);cursor:pointer;font-size:14px}
 .cl .nm{font-size:18px;font-weight:600}
 .cl .tt{font-size:14px;opacity:.8;margin-top:4px}
 .cl .st{font-size:12px;margin-top:2px;opacity:.9}
@@ -61,8 +61,7 @@ th.sortable:hover{color:var(--accent)}
 #aClient{max-width:200px}
 .cl .nm{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #heroWho{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:80%;margin:0 auto}
-#heroBtn{max-width:100%}
-@media (min-width:900px){#heroBtn{max-width:calc(100% - 420px)}}  /* laisse la place au total en bas à droite */
+#heroBtn{width:380px;max-width:100%;height:64px;display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1.15;padding:6px 16px;overflow:hidden}  /* taille fixe : seul le texte rapetisse */
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 textarea{width:100%;min-height:150px;font-family:ui-monospace,Consolas,monospace;font-size:14px}
 dialog{border:none;border-radius:16px;padding:22px;max-width:440px;background:var(--card);color:var(--text)}
@@ -75,7 +74,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 <h1>⏱ Chrono des tâches</h1>
 
 <section id="hero">
-  <div id="runBar" title="Cliquer pour revenir à ce client"></div>
+  <div id="runBar" title="Cliquer pour revenir à ce client">&nbsp;</div>
   <div class="who" id="heroWho">Aucun client sélectionné</div>
   <div id="timerRow">
     <div id="timer">00:00:00</div>
@@ -203,6 +202,8 @@ function renderHero() {
   else if (c) btn.textContent = r ? `▶ Démarrer ${cut(c.name, 20)} (met ${cut(client(r.clientId) ? client(r.clientId).name : 'l\'autre', 16)} en pause)` : `▶ Démarrer ${cut(c.name, 24)}`;
   else btn.textContent = 'Choisis un client ci-dessous';
   btn.title = btn.textContent && c ? (r && !isRun ? `Démarrer ${c.name} (met ${client(r.clientId) ? client(r.clientId).name : 'l\'autre'} en pause)` : (isRun ? 'Pause' : `Démarrer ${c.name}`)) : '';
+  const n = btn.textContent.length;
+  btn.style.fontSize = n <= 22 ? '20px' : n <= 34 ? '17px' : n <= 46 ? '15px' : '13px';   // le bouton garde sa taille, le texte rapetisse
   btn.disabled = !c && !r;
   tick();
 }
@@ -363,10 +364,10 @@ function tick() {
   const bar = $('runBar');
   if (r && !isRun) {                                                              // un autre client tourne : on le rappelle en haut
     const rc = client(r.clientId);
-    bar.style.display = 'inline-block';
+    bar.style.visibility = 'visible';
     bar.innerHTML = `<span class="dot" style="background:${rc ? rc.color : '#999'}"></span>${esc(cut(rc ? rc.name : '', 30))} en cours — ${clock(t[r.clientId] || 0)}`;
     bar.title = rc ? rc.name : '';
-  } else bar.style.display = 'none';
+  } else { bar.style.visibility = 'hidden'; bar.innerHTML = '&nbsp;'; }   // la place reste réservée : le bloc ne saute pas
   document.title = r ? `${clock(now - r.start)} · ${client(r.clientId)?.name || ''}` : 'Chrono des tâches';
   document.querySelectorAll('.ctotal').forEach(el => el.textContent = hm(t[el.dataset.id] || 0));
   document.querySelectorAll('.jdur').forEach(el => { const e = S.entries.find(x => x.id === el.dataset.eid); if (e) el.textContent = hm(dur(e, now)); });
