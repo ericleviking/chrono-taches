@@ -290,20 +290,25 @@ function renderJournal() {
     const bad = el => { el.classList.add('bad'); setTimeout(renderJournal, 900); };
     tr.querySelector('.f-client').onchange = ev => { e.clientId = ev.target.value; if (e.end == null) selected = e.clientId; save(); renderAll(); };  // période en cours : l'affichage suit le nouveau client
     tr.querySelector('.f-note').onchange = ev => { e.note = ev.target.value; save(); };
-    tr.querySelector('.f-start').onchange = ev => {
-      if (!ev.target.value) return renderJournal();
-      const v = withTime(e.start, ev.target.value);
-      if (e.end != null && v >= e.end) return bad(ev.target);
-      if (e.end == null && v >= Date.now()) return bad(ev.target);
+    // Heures au clavier : on valide en quittant le champ (ou avec Entrée), pas à chaque chiffre tapé
+    const commitOnLeave = (el, fn) => { el.onblur = () => fn(el); el.onkeydown = ev => { if (ev.key === 'Enter') el.blur(); }; };
+    const fs = tr.querySelector('.f-start');
+    commitOnLeave(fs, el => {
+      if (!el.value) return renderJournal();
+      const v = withTime(e.start, el.value);
+      if (v === e.start) return;
+      if (e.end != null && v >= e.end) return bad(el);
+      if (e.end == null && v >= Date.now()) return bad(el);
       e.start = v; save(); renderAll();
-    };
+    });
     const fe = tr.querySelector('.f-end');
-    if (fe) fe.onchange = ev => {
-      if (!ev.target.value) return renderJournal();
-      const v = withTime(e.start, ev.target.value);
-      if (v <= e.start) return bad(ev.target);
+    if (fe) commitOnLeave(fe, el => {
+      if (!el.value) return renderJournal();
+      const v = withTime(e.start, el.value);
+      if (v === e.end) return;
+      if (v <= e.start) return bad(el);
       e.end = v; save(); renderAll();
-    };
+    });
     tr.querySelector('.f-del').onclick = () => { S.entries = S.entries.filter(x => x !== e); save(); renderAll(); };
   });
 }
